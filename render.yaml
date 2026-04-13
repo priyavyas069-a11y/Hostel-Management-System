@@ -1,0 +1,30 @@
+# render.yaml
+services:
+  - type: web
+    name: hostel-management-system
+    runtime: php
+    buildCommand: composer install
+    startCommand: php -S 0.0.0.0:10000 -t .
+    envVars:
+      - key: DB_HOST
+        fromDatabase:
+          name: hostel-db
+          property: host
+      - key: DB_USER
+        fromDatabase:
+          name: hostel-db
+          property: user
+      - key: DB_PASSWORD
+        fromDatabase:
+          name: hostel-db
+          property: password
+      - key: DB_NAME
+        fromDatabase:
+          name: hostel-db
+          property: database
+      - key: PORT
+        value: 10000
+
+  - type: database
+    name: hostel-db
+    plan: free
