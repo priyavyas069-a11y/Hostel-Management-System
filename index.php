@@ -1,5 +1,48 @@
 <?php
 session_start();
+
+// Include database connection
+include("config/db.php");
+
+// Handle Quick Message Submission
+if (isset($_POST['send_message'])) {
+    $name = mysqli_real_escape_string($conn, $_POST['name']);
+    $email = mysqli_real_escape_string($conn, $_POST['email']);
+    $message = mysqli_real_escape_string($conn, $_POST['message']);
+    
+    // Check if user exists
+    $check_user = "SELECT id FROM students WHERE email = '$email'";
+    $result = mysqli_query($conn, $check_user);
+    
+    if (mysqli_num_rows($result) > 0) {
+        $user = mysqli_fetch_assoc($result);
+        $student_id = $user['id'];
+    } else {
+        // Create temporary user for non-registered visitors
+        $insert_user = "INSERT INTO students (name, email, password, course, year, phone) 
+                        VALUES ('$name', '$email', 'temp123', 'Guest', 'Guest', 'N/A')";
+        if (mysqli_query($conn, $insert_user)) {
+            $student_id = mysqli_insert_id($conn);
+        } else {
+            $student_id = 0;
+        }
+    }
+    
+    // Save to complaints table
+    $subject = "Quick Inquiry from " . $name;
+    $query = "INSERT INTO complaints (student_id, subject, message, status, created_at) 
+              VALUES ('$student_id', '$subject', '$message', 'Pending', NOW())";
+    
+    if (mysqli_query($conn, $query)) {
+        $success_msg = "✅ Thank you! Your message has been sent successfully!";
+    } else {
+        $error_msg = "❌ Failed to send message. Please try again.";
+    }
+}
+?>
+
+<?php
+session_start();
 ?>
 
 <!DOCTYPE html>
@@ -236,52 +279,50 @@ session_start();
     </div>
 
     <!-- 💬 QUICK MESSAGE -->
-    <div class="col-md-4 mb-4">
-      <h5 class="fw-bold">💬 Quick Inquiry</h5>
+<div class="col-md-4 mb-4">
+    <h5 class="fw-bold">💬 Quick Inquiry</h5>
 
-      <?php if(isset($success_msg)) { ?>
-        <div class="alert alert-success"><?php echo $success_msg; ?></div>
-      <?php } ?>
+    <?php if(isset($success_msg)) { ?>
+        <div class="alert alert-success alert-dismissible fade show" role="alert">
+            <i class="fas fa-check-circle"></i> <?php echo $success_msg; ?>
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    <?php } ?>
 
-      <form method="post">
+    <?php if(isset($error_msg)) { ?>
+        <div class="alert alert-danger alert-dismissible fade show" role="alert">
+            <i class="fas fa-exclamation-circle"></i> <?php echo $error_msg; ?>
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    <?php } ?>
+
+    <form method="POST" action="">
         <input type="text" name="name" class="form-control mb-2" placeholder="Your Name" required>
         <input type="email" name="email" class="form-control mb-2" placeholder="Your Email" required>
         <textarea name="message" class="form-control mb-2" placeholder="Your Message" rows="3" required></textarea>
 
         <button type="submit" name="send_message" class="btn btn-gradient w-100">
-          Send Message 🚀
+            Send Message 🚀
         </button>
-      </form>
-    </div>
+    </form>
+</div>
 
-    <!-- 🌟 ABOUT + SOCIAL -->
-    <div class="col-md-4 mb-4">
-      <h5 class="fw-bold">About Hostel</h5>
-      <p>
+<!-- 🌟 ABOUT + SOCIAL -->
+<div class="col-md-4 mb-4">
+    <h5 class="fw-bold">About Hostel</h5>
+    <p>
         Safe, secure, and student-friendly hostel with modern facilities and 24/7 support.
-      </p>
+    </p>
 
-      <h6 class="mt-3">Follow Us</h6>
+    <h6 class="mt-3">Follow Us</h6>
 
-      <div class="social-icons">
+    <div class="social-icons">
         <a href="#"><i class="bi bi-facebook"></i></a>
         <a href="#"><i class="bi bi-instagram"></i></a>
         <a href="#"><i class="bi bi-twitter"></i></a>
         <a href="#"><i class="bi bi-linkedin"></i></a>
-      </div>
     </div>
-
-  </div>
-
-  <hr class="bg-light">
-
-  <div class="text-center">
-    <p>© 2026 Hostel Management System | Developed by Priya Vyas</p>
-  </div>
-
 </div>
-
-</footer>
 
 <!-- Bootstrap JS -->
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
